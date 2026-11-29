@@ -85,11 +85,21 @@ def shelf_id(db, name, existing):
 def change(body):
     operation = body.get('operation')
     identifier = body.get('id')
-    if operation == 'file-book':
+    if operation == 'file-book' and 'shelves' not in body:
         return {'id':reading_list.update({'file_id':identifier},view='in_library')}
     if operation in ('rename','delete','place-book','remove-book','queue-book') and not isinstance(identifier,str):
         raise ValueError('Richiesta non valida.')
     with c.transaction() as db:
+        if operation in ('add-shelf','move-shelf','decorate-shelf'):
+            case_id=body.get('case_id')
+            if not reading_objects.case_exists(db,case_id):
+                raise ValueError('Libreria non disponibile.')
+            books=ordered_ids(db,case_id)
+            if operation=='add-shelf':
+                return reading_objects.add_shelf(db,case_id,books)
+            if operation=='move-shelf':
+                return reading_objects.move_shelf(db,case_id,books,body)
+            return reading_objects.decorate_shelf(db,case_id,books,body)
         if operation=='move-slot':
             return reading_objects.move(db,body)
         if operation == 'reorder':
@@ -119,7 +129,7 @@ def change(body):
             db.execute('DELETE FROM reading_shelf_layout WHERE case_id=?',(identifier,))
             db.execute("UPDATE reading_shelf_objects SET case_id='' WHERE case_id=?",(identifier,))
             return {}
-        if operation in ('add-book', 'place-book'):
+        if operation in ('add-book', 'place-book', 'file-book'):
             chosen = body.get('shelves')
             if not isinstance(chosen, list) or not all(isinstance(item, str) for item in chosen):
                 raise ValueError('Seleziona gli scaffali del libro.')
@@ -139,6 +149,8 @@ def change(body):
                 reading_list.update_read_mark(db,entry_id,is_read,
                     finished_at=time.time() if is_read else None,
                     rating_half=reading_list.rating_parts(body.get('personal_rating')) if is_read else None)
+            elif operation == 'file-book':
+                entry_id = reading_list.update({'file_id':identifier},view='in_library',connection=db)
             else:
                 entry_id = body.get('id')
                 if not db.execute('SELECT 1 FROM reading_list WHERE id=?', (entry_id,)).fetchone():

@@ -151,6 +151,9 @@ def init():
           id TEXT PRIMARY KEY,case_id TEXT NOT NULL,name TEXT NOT NULL,kind TEXT NOT NULL,
           image BLOB NOT NULL,revision TEXT NOT NULL,created REAL NOT NULL);
         CREATE INDEX IF NOT EXISTS reading_shelf_objects_case ON reading_shelf_objects(case_id);
+        CREATE TABLE IF NOT EXISTS reading_shelf_object_sizes(
+          id TEXT PRIMARY KEY REFERENCES reading_shelf_objects(id) ON DELETE CASCADE,
+          size INTEGER NOT NULL CHECK(size BETWEEN 50 AND 140));
         CREATE TABLE IF NOT EXISTS reading_shelf_layout(
           case_id TEXT NOT NULL,item TEXT NOT NULL,position INTEGER NOT NULL,
           PRIMARY KEY(case_id,item));

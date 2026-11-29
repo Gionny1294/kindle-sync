@@ -261,6 +261,54 @@ def test_list_is_private_and_account_deletion_clears_it(client):
         assert db.execute('SELECT count(*) FROM reading_shelf_objects').fetchone()[0] == 0
 
 
+def test_placing_a_file_in_bookcases_preserves_its_queue_membership(client):
+    headers = register(client, 'First')
+    file_id = upload(client, headers, 'Edition.epub', epub())
+    assert client.post('/api/reading-list', headers=headers, json={'file_id': file_id}).status_code == 200
+    book_id = client.get('/api/state').json['reading_list'][0]['id']
+    endpoint = '/api/reading-shelves'
+    shelf = client.post(endpoint, headers=headers, json={'operation': 'create', 'name': 'Novels'}).json['id']
+    placement = {'operation': 'file-book', 'id': file_id}
+    assert client.post(endpoint, headers=headers, json={**placement, 'shelves': ['missing']}).status_code == 400
+    assert client.get('/api/state').json['library_books'] == []
+    assert client.post(endpoint, headers=headers, json={**placement, 'shelves': [shelf]}).json['id'] == book_id
+    assert client.post(endpoint, headers=headers, json=placement).json['id'] == book_id
+    state = client.get('/api/state').json
+    assert state['reading_shelves'][0]['books'] == [book_id]
+    assert state['reading_list'][0]['id'] == book_id
+    assert client.post('/api/reading-list', headers=headers, json={'remove_id': book_id}).status_code == 200
+    state = client.get('/api/state').json
+    assert state['reading_list'] == []
+    assert state['reading_shelves'][0]['books'] == [book_id]
+
+
+def test_manual_shelf_reordering_keeps_items_and_sizes_together(client):
+    headers = register(client, 'First')
+
+    def change(endpoint, **body):
+        response = client.post(endpoint, headers=headers, json=body)
+        assert response.status_code == 200, response.json
+        return response.json
+
+    shelves = '/api/reading-shelves'
+    objects = '/api/shelf-objects'
+    case = change(shelves, operation='create', name='Vasetti')['id']
+    plant = change(objects, operation='add', case_id=case, kind='plant')['id']
+    lamp = change(objects, operation='add', case_id=case, kind='lamp')['id']
+    marker = change(shelves, operation='add-shelf', case_id=case)['id']
+    change(shelves, operation='move-slot', case_id=case, target_case=case,
+           item='object:'+lamp, adjacent=marker, after=True)
+    change(objects, operation='resize', id=lamp, size=135)
+    rows = [['object:'+plant], [marker, 'object:'+lamp]]
+    change(shelves, operation='move-shelf', case_id=case, rows=rows, **{'from': 1, 'to': 0})
+    state = client.get('/api/state').json
+    order = state['library_layouts'][case]
+    assert order[0] == 'object:'+lamp and order[1].startswith('shelf:') and order[2] == 'object:'+plant
+    assert {item['id']:item['size'] for item in state['library_objects'][case]} == {plant:100, lamp:135}
+    stale = {'operation':'move-shelf', 'case_id':case, 'rows':rows, 'from':1, 'to':0}
+    assert client.post(shelves, headers=headers, json=stale).status_code == 400
+
+
 def test_catalog_backfill_and_explicit_download_link(client, tmp_path, monkeypatch):
     headers = register(client, 'First')
     book = recommend()

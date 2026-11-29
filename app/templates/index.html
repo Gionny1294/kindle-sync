@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#202e25"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="La tua libreria, pronta per il Kindle.">
 <link rel="manifest" href="/manifest.webmanifest?v={{ assets_version }}"><link rel="icon" href="/static/icon.svg?v={{ assets_version }}" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v={{ assets_version }}">
-<link rel="stylesheet" href="/static/style.css?v={{ assets_version }}"><link rel="stylesheet" href="/static/shelves-design.css?v={{ assets_version }}"><script src="/static/i18n.js?v={{ assets_version }}" defer></script><script src="/static/accounts.js?v={{ assets_version }}" defer></script><script src="/static/reader.js?v={{ assets_version }}" defer></script><script src="/static/app.js?v={{ assets_version }}" defer></script>
+<link rel="stylesheet" href="/static/style.css?v={{ assets_version }}"><link rel="stylesheet" href="/static/shelves-design.css?v={{ assets_version }}"><link rel="stylesheet" href="/static/app-layout.css?v={{ assets_version }}"><script src="/static/i18n.js?v={{ assets_version }}" defer></script><script src="/static/accounts.js?v={{ assets_version }}" defer></script><script src="/static/reader.js?v={{ assets_version }}" defer></script><script src="/static/app.js?v={{ assets_version }}" defer></script>
 <script src="/static/recommendations.js?v={{ assets_version }}" defer></script><script src="/static/isbn.js?v={{ assets_version }}" defer></script><script src="/static/reading-shelves.js?v={{ assets_version }}" defer></script><script src="/static/shelf-objects.js?v={{ assets_version }}" defer></script><script src="/static/spine-crop.js?v={{ assets_version }}" defer></script><script src="/static/updates.js?v={{ assets_version }}" defer></script>
 <title>Kindle · La tua libreria</title>
 </head>
@@ -18,16 +18,16 @@
 {%- endmacro %}
 <div id="language-loading" class="language-loading" role="status">Kindle Sync<span class="language-spinner" aria-hidden="true"></span></div>
 <section id="language-welcome" class="language-welcome" aria-labelledby="language-welcome-title" hidden>
- <div class="language-welcome-inner">{{ book_mark() }}<p class="eyebrow">KINDLE SYNC</p><h1 id="language-welcome-title">Scegli la lingua<br><span lang="en">Choose your language</span></h1><p class="language-intro">Puoi cambiarla in seguito · You can change it later</p><div class="language-options" data-language-options></div><p id="language-error" class="error-text" role="alert" hidden></p></div>
+ <div class="language-welcome-inner">{{ book_mark() }}<h1 id="language-welcome-title">Scegli la lingua<br><span lang="en">Choose your language</span></h1><p class="language-intro">Puoi cambiarla in seguito · You can change it later</p><div class="language-options" data-language-options></div><p id="language-error" class="error-text" role="alert" hidden></p></div>
 </section>
 <section id="account-screen" class="account-screen" aria-labelledby="account-title" hidden><div class="account-inner">
- {{ book_mark() }}<p class="eyebrow">KINDLE SYNC</p><h1 id="account-title">Chi sta leggendo?</h1><p class="muted">Scegli il tuo account o creane uno nuovo.</p>
+ {{ book_mark() }}<h1 id="account-title">Chi sta leggendo?</h1><p class="muted">Scegli il tuo account o creane uno nuovo.</p>
  <div id="account-list" class="account-list"></div><button id="account-create" class="secondary full">＋ Crea un account</button>
  <form id="account-login" class="card stack" hidden><h2 id="account-login-title"></h2><input id="account-login-name" type="hidden" autocomplete="username"><label>Password dell’account<input id="account-login-password" type="password" autocomplete="current-password" maxlength="256"></label><label class="check-line"><input id="account-login-remember" type="checkbox" checked><span>Ricordami su questo dispositivo<span class="small muted remember-note">Accesso ricordato per 30 giorni. Usa solo un dispositivo personale.</span></span></label><div class="button-row"><button type="button" class="secondary" data-account-back>Indietro</button><button id="account-login-submit" class="primary">Accedi</button></div></form>
  <form id="account-register" class="card stack" hidden><h2>Crea un account</h2><label>Nome account<input id="account-register-name" autocomplete="username" minlength="2" maxlength="40" required></label><label>Password dell’account<input id="account-register-password" type="password" autocomplete="new-password" maxlength="256"><span class="small muted">Password facoltativa, senza lunghezza minima. Lascia vuoto per entrare senza password.</span></label><label>Ripeti la password<input id="account-register-confirm" type="password" autocomplete="new-password" maxlength="256"></label><label id="account-owner-code-label" hidden>Codice dell’installazione<input id="account-owner-code" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="text"><span class="small muted">Per recuperare la libreria esistente, usa il collegamento o il codice di attivazione dell’installazione.</span></label><label class="check-line"><input id="account-register-remember" type="checkbox" checked><span>Ricordami su questo dispositivo<span class="small muted remember-note">Accesso ricordato per 30 giorni. Usa solo un dispositivo personale.</span></span></label><div class="button-row"><button type="button" class="secondary" data-account-back>Indietro</button><button id="account-register-submit" class="primary">Crea account</button></div></form>
  <p id="account-error" class="notice warning" role="alert" hidden></p><button id="account-language" class="text">Cambia lingua</button>
 </div></section>
-<section id="setup-screen" class="account-screen" aria-labelledby="setup-title" hidden><div class="account-inner setup-inner"><p class="eyebrow">IL TUO KINDLE</p><h1 id="setup-title">Collega il tuo Kindle.</h1><p class="muted">Scegli dove inviare i libri e quale e-mail usare per spedirli.</p>
+<section id="setup-screen" class="account-screen" aria-labelledby="setup-title" hidden><div class="account-inner setup-inner"><h1 id="setup-title">Collega il tuo Kindle.</h1><p class="muted">Scegli dove inviare i libri e quale e-mail usare per spedirli.</p>
  <form id="setup-form" class="card stack" autocomplete="off"><label>Destinatario: indirizzo e-mail del Kindle<input name="kindle_address" type="email" autocapitalize="none" spellcheck="false" placeholder="nome@kindle.com" required><span class="small muted">Lo trovi su Amazon in Gestisci contenuti e dispositivi → Preferenze → Impostazioni documenti personali.</span></label><label>Mittente: la tua e-mail<input name="smtp_user" type="email" autocapitalize="none" spellcheck="false" placeholder="nome@esempio.com" required></label><label>Servizio di posta<select id="setup-provider"><option value="gmail">Gmail</option><option value="icloud">iCloud Mail</option><option value="yahoo">Yahoo Mail</option><option value="other">Altro server SMTP</option></select></label><label>Password per app della tua e-mail<input name="smtp_password" type="password" autocomplete="new-password" maxlength="1024" required><span class="small muted">È la password per app fornita dal servizio di posta, diversa dalla password di questo account.</span></label>
  <p class="small"><a id="setup-help" href="https://support.google.com/accounts/answer/185833" target="_blank" rel="noopener noreferrer">Istruzioni del servizio di posta ↗</a></p><details id="setup-advanced"><summary>Impostazioni avanzate della posta</summary><div class="stack"><label>Server SMTP<input name="smtp_host" autocapitalize="none" spellcheck="false" value="smtp.gmail.com" required></label><div class="form-pair"><label>Porta SMTP<input name="smtp_port" type="number" min="1" max="65535" value="465" required></label><label>Sicurezza<select name="smtp_ssl"><option value="true">TLS diretto (465)</option><option value="false">STARTTLS (587)</option></select></label></div></div></details>
  <label class="check-line"><input id="setup-approved" type="checkbox" required><span>Ho autorizzato l’e-mail del mittente nelle impostazioni documenti personali di Amazon.</span></label><label class="check-line"><input id="setup-automatic" type="checkbox"><span>Invia automaticamente i nuovi libri di questo account</span></label><p class="small muted">La verifica controlla la connessione e la password. Non invia libri.</p><button id="setup-save" class="primary">Salva e verifica la connessione</button></form><p id="setup-error" class="notice warning" role="alert" hidden></p><button id="setup-skip" class="secondary full">Per ora solo lettura</button><button id="setup-back" class="text full">Scegli un altro account</button>
@@ -37,15 +37,15 @@
 <header class="top"><a class="brand" href="#home" aria-label="Kindle Sync, vai alla home">{{ book_mark() }}<span>Kindle Sync</span></a><span id="top-status" class="pill" role="status"><span id="top-status-label">Connessione…</span></span></header>
 <main>
 <section id="page-home" class="page">
- <div class="page-heading"><h1>Home</h1></div>
+ <div class="page-heading heading-actions"><h1>Home</h1><button class="secondary" data-go="history">Attività</button></div>
  <div class="home-overview">
   <article class="home-actions">
    <img class="home-book-photo" src="/static/editorial/bookshelf.webp" alt="" width="990" height="743" fetchpriority="high">
    <div class="home-summary"><h2 id="hero-title">La libreria si sta preparando.</h2><p id="hero-note">Controllo del servizio in corso.</p></div>
    <div class="home-buttons">
     <button id="home-send" class="light">Controlla e invia ora ↗</button>
-    <button id="check-library" class="home-secondary" aria-describedby="scan-help">↻ Controlla cartella ora</button>
     <button class="home-secondary" data-upload="true">Carica un file</button>
+    <button id="check-library" class="home-secondary" aria-describedby="scan-help">Controlla cartella ora</button>
    </div>
    <p id="scan-help" class="sr-only">Rileva anche i libri già presenti nella cartella del server.</p>
   </article>
@@ -53,7 +53,7 @@
  </div>
  <p id="library-check-status" class="notice" role="status" aria-live="polite" hidden></p>
  <div id="health-warning" class="notice warning" role="status" hidden></div>
- <button id="update-available" class="secondary" data-go="settings" hidden>Aggiornamento disponibile</button>
+ <button id="update-available" class="secondary" hidden>Aggiornamento disponibile</button>
  <div class="home-collections">
   <section class="home-waiting">
  <div class="section-heading"><h2>Ancora da inviare <span id="pending-count" class="count"></span></h2><button id="open-pending" class="text">Seleziona →</button></div><div id="home-queue" class="stack"></div><button id="pending-more" class="secondary full" hidden>Mostra altri libri in attesa</button>
@@ -65,12 +65,13 @@
  <article class="card discover-teaser"><h2>Scopri i Consigliati</h2><button class="secondary" data-go="recommended">Esplora →</button></article>
 </section>
 <section id="page-files" class="page" hidden>
- <div class="page-heading heading-actions"><h1>La libreria</h1><button class="secondary" type="button" data-go="bookcases">Libreria</button></div>
+ <div class="page-heading heading-actions"><h1>File</h1><div class="action-bar"><button class="secondary" type="button" data-go="bookcases">Vai alla libreria</button><button type="button" class="primary" data-upload="true">{{ ui_icon('M12 16V4M7 9l5-5 5 5M5 16v4h14v-4') }}<span>Carica un file</span></button></div></div>
+ <div class="files-tools">
  <div class="card library-search">
  <label class="search"><span>Cerca nella cartella dei libri</span><input id="search" type="search" placeholder="Titolo, nome del file o sottocartella…" autocomplete="off" enterkeyhint="search"></label>
- <div class="library-filters"><label>Cartella<select id="folder-filter"><option value="">Tutte le cartelle</option></select></label><label>Formato<select id="format-filter"><option value="">Tutti i formati</option></select></label><button id="files-refresh" class="secondary">↻ Aggiorna cartella</button></div>
- <p class="small muted library-help">Apri un libro con Leggi o spediscilo con Invia ora. Nei dettagli puoi scegliere se inviarlo anche in automatico. La ricerca comprende tutte le sottocartelle.</p>
+ <div class="library-filters"><label>Cartella<select id="folder-filter"><option value="">Tutte le cartelle</option></select></label><label>Formato<select id="format-filter"><option value="">Tutti i formati</option></select></label><label>Ordina<select id="file-sort"><option value="">Predefinito</option><option value="title">Titolo A–Z</option><option value="recent">Più recenti</option></select></label></div>
  <div class="filter-row" role="group" aria-label="Filtra i file"><button class="filter active" data-filter="all" aria-pressed="true">Tutti</button><button class="filter" data-filter="pending" aria-pressed="false">Da inviare</button><button class="filter" data-filter="problems" aria-pressed="false">Da controllare</button></div>
+ <div class="action-bar file-tool-actions"><button id="files-refresh" class="secondary">Aggiorna cartella</button><button id="files-reset" class="text" type="button" hidden>Azzera filtri</button></div>
  </div>
  <article id="upload-panel" class="card upload-card stack">
  <div class="upload-caption"><h2>Aggiungi una lettura</h2><p class="small muted">EPUB, PDF, Word, TXT, RTF, HTML, MOBI, AZW, FB2, ODT, CBZ · max 45 MB per file</p></div>
@@ -78,7 +79,8 @@
  <div class="button-row"><button id="upload-only" class="secondary" disabled>Carica</button><button id="upload-send" class="primary" disabled>Carica e invia ora ↗</button></div>
  <div id="upload-progress" class="stack" aria-live="polite" hidden></div>
  </article>
- <div class="section-heading"><p id="file-count" class="small muted"></p><button id="select-visible" class="text">Seleziona visibili</button></div>
+ </div>
+ <div class="result-bar"><p id="file-count" class="small muted" role="status"></p><button id="select-visible" class="secondary" type="button">Seleziona visibili</button></div>
  <div id="file-list" class="stack"></div><button id="load-more" class="secondary full" hidden>Mostra altri file</button>
  <div id="selection-bar" class="selection-bar" hidden><div><strong id="selection-count">0 selezionati</strong><button id="clear-selection" class="text">Deseleziona</button></div><div class="button-row"><button id="delete-selected" class="danger" aria-label="Elimina file selezionati">Elimina</button><button id="send-selected" class="primary">Invia ora ↗</button></div></div>
 </section>
@@ -87,6 +89,15 @@
   <h1 id="reading-queue-heading" tabindex="-1">Da leggere</h1>
   <button class="secondary" type="button" data-go="bookcases">Vai alla libreria</button>
  </div>
+ <div class="filter-controls route-tools">
+  <div class="segmented" role="group" aria-label="Stato di lettura">
+   <button type="button" class="filter active" data-queue-filter="all" aria-pressed="true">Tutti</button>
+   <button type="button" class="filter" data-queue-filter="unread" aria-pressed="false">Da leggere</button>
+   <button type="button" class="filter" data-queue-filter="read" aria-pressed="false">Letti</button>
+  </div>
+  <label class="search-tool"><span class="sr-only">Cerca titolo o autore</span><input id="queue-search" type="search" placeholder="Cerca titolo o autore" autocomplete="off"></label>
+ </div>
+ <p id="queue-count" class="small muted results-caption" role="status"></p>
  <div id="reading-queue" class="stack"></div>
 </section>
 <section id="page-bookcases" class="page" hidden>
@@ -95,10 +106,10 @@
  </div>
  <div class="shelves-toolbar">
   <div class="shelves-actions">
-   <label class="shelves-picker"><span>Libreria</span><select id="shelves-select"><option value="">Tutte le librerie</option></select></label>
+   <label class="shelves-picker"><span class="sr-only">Libreria</span><select id="shelves-select"><option value="">Tutte le librerie</option></select></label>
    <button id="shelves-add" class="secondary" type="button">Nuova libreria</button>
    <button id="shelves-edit" class="secondary" type="button" hidden>Modifica libreria</button>
-   <button id="shelves-arrange" class="secondary" type="button" aria-pressed="false">Sposta libri</button>
+   <button id="shelves-arrange" class="secondary" type="button" aria-pressed="false">Sposta libri e ripiani</button>
   </div>
   <div class="shelves-filters">
    <div class="filter-row" role="group" aria-label="Stato di lettura">
@@ -109,26 +120,27 @@
    <label class="shelves-search"><span class="sr-only">Cerca titolo o autore</span>{{ ui_icon('M15 15l5 5M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z') }}<input id="shelves-search" type="search" placeholder="Cerca titolo o autore" autocomplete="off"></label>
   </div>
  </div>
- <p id="shelves-arrange-help" class="small muted" hidden>Tieni premuto e trascina tra i ripiani. Puoi usare le frecce su un elemento selezionato.</p>
+ <p id="shelves-arrange-help" class="small muted" hidden>Trascina un libro o un oggetto per spostarlo. Usa la maniglia per spostare tutto il ripiano, oppure premi ↑ o ↓.</p>
  <p id="reading-list-loading" class="small muted" role="status">Caricamento della lista…</p>
  <div id="reading-list" class="bookcases"></div>
  <button id="shelves-more" class="secondary full" type="button" hidden>Mostra altri libri</button>
 </section>
 <section id="page-recommended" class="page" hidden>
- <div class="page-heading"><h1>Consigliati</h1></div>
- <p id="recommendation-schedule" class="small muted">Scansione ogni 6 ore · Europe/Rome</p>
+ <div class="page-heading heading-actions"><h1>Consigliati</h1><button id="recommendation-refresh" type="button" class="secondary">{{ ui_icon('M20 11a8 8 0 1 0-2.4 6.6M20 5v6h-6') }}<span>Aggiorna consigliati</span></button></div>
  <p id="recommendation-status" class="notice" role="status" aria-live="polite" hidden></p>
- <div class="recommendation-controls">
-  <div class="recommendation-tabs" role="group" aria-label="Filtra i consigliati">
+ <div class="filter-controls route-tools">
+  <div class="segmented recommendation-tabs" role="group" aria-label="Filtra i consigliati">
    <button class="filter active" type="button" data-recommendation-category="new" aria-pressed="true">Novità</button>
    <button class="filter" type="button" data-recommendation-category="charts" aria-pressed="false">Classifica</button>
   </div>
-  <button id="recommendation-refresh" type="button" aria-label="Aggiorna consigliati">{{ ui_icon('M20 11a8 8 0 1 0-2.4 6.6M20 5v6h-6') }}</button>
+  <label class="search-tool"><span class="sr-only">Cerca titolo o autore</span><input id="recommendation-search" type="search" placeholder="Cerca titolo o autore" autocomplete="off"></label>
  </div>
- <p id="recommendation-count" class="small muted"></p><div id="recommendation-books" class="recommendation-grid"></div>
+ <div class="result-bar"><p id="recommendation-count" class="small muted" role="status"></p><p id="recommendation-schedule" class="small muted">Scansione ogni 6 ore · Europe/Rome</p></div>
+ <div id="recommendation-books" class="recommendation-grid"></div>
 </section>
 <section id="page-downloads" class="page" hidden>
  <div class="page-heading"><h1>Download</h1></div>
+ <div class="download-tools">
  <article class="card stack downloads-search-card">
   <div class="section-heading"><h2>Cerca un libro</h2><button id="downloads-connect" class="secondary" type="button">Collega Telegram →</button></div>
   <p id="downloads-connection" class="small muted" role="status">Telegram da collegare.</p>
@@ -141,39 +153,53 @@
    <p id="downloads-isbn-status" class="small muted" role="status" hidden></p>
   </form>
  </article>
- <p id="downloads-status" class="notice" role="status" aria-live="polite" hidden></p>
- <div id="downloads-results" class="download-results"></div>
- <button id="downloads-more" class="secondary" type="button" hidden>Mostra altri risultati</button>
  <div class="download-preferences">
    <div class="downloads-language-line"><p id="downloads-language" class="small muted"></p><button id="downloads-language-edit" class="text" type="button">Cambia lingua dei download →</button></div>
    <div class="downloads-language-line"><p id="downloads-folder" class="small muted" data-untranslated></p><button id="downloads-folder-edit" class="text" type="button">Cambia cartella dei download →</button></div>
  </div>
+ </div>
+ <p id="downloads-status" class="notice" role="status" aria-live="polite" hidden></p>
+ <div id="downloads-results" class="download-results"></div>
+ <button id="downloads-more" class="secondary" type="button" hidden>Mostra altri risultati</button>
 </section>
 <section id="page-history" class="page" hidden>
- <div class="page-heading"><h1>Attività</h1></div>
- <p class="notice">“Accettato da SMTP” indica che il server e-mail ha preso in carico il file. Controlla il Kindle per verificarne la consegna.</p>
+ <div class="page-heading heading-actions"><h1>Attività</h1><button class="secondary" type="button" data-go="schedule">Programmazione</button></div>
+ <div class="route-tools filter-controls">
+  <div class="segmented" role="group" aria-label="Filtra gli invii">
+   <button class="filter active" type="button" data-job-filter="all" aria-pressed="true">Tutti</button>
+   <button class="filter" type="button" data-job-filter="active" aria-pressed="false">In coda</button>
+   <button class="filter" type="button" data-job-filter="attention" aria-pressed="false">Da controllare</button>
+  </div>
+  <p id="job-count" class="small muted" role="status"></p>
+ </div>
+ <p class="small muted activity-note">“Accettato da SMTP” indica che il server e-mail ha preso in carico il file. Controlla il Kindle per verificarne la consegna.</p>
  <div id="job-list" class="stack" aria-live="polite"></div>
  <details class="card legacy"><summary>Registro precedente alla migrazione</summary><p class="small muted">Registrazioni dello script originale, conservate per evitare doppi invii. Potrebbero includere documenti marcati senza invio.</p><div id="legacy-list" class="stack"></div></details>
 </section>
 <section id="page-schedule" class="page" hidden>
- <div class="page-heading"><h1>Programmazione</h1></div>
+ <div class="page-heading heading-actions"><h1>Programmazione</h1><button class="secondary" type="button" data-go="history">Attività</button></div>
+ <div class="schedule-layout">
  <article class="card stack"><div class="section-heading"><h2>Invii automatici</h2><span id="schedule-badge" class="pill">—</span></div><p id="schedule-next" class="muted"></p>
  <form id="schedule-form" class="stack"><label>Controlla ogni (minuti)<input id="interval" name="interval" type="number" inputmode="numeric" min="5" max="10080" required><span class="small muted">Da 5 minuti a 7 giorni. La frequenza predefinita è 30 minuti.</span></label>
  <label class="check-line"><input id="paused" type="checkbox"><span>Metti in pausa gli invii automatici</span></label>
  <button class="primary" type="submit">Salva programmazione</button></form></article>
  <p class="notice">La pausa ferma l’aggiunta automatica alla coda. I file già in coda e gli invii manuali continuano. Gli invii falliti vengono riprovati al prossimo controllo; puoi anticiparli con “Riprova”. Gli esiti incerti richiedono un controllo manuale.</p>
+ </div>
 </section>
 <section id="page-settings" class="page" hidden>
  <div class="page-heading"><h1 id="settings-heading">Impostazioni</h1></div>
+ <div class="settings-layout">
  <nav class="settings-index" aria-labelledby="settings-heading">
-  <button type="button" class="secondary" data-settings-target="settings-account">Account</button>
+  <button type="button" class="secondary" data-settings-target="settings-account" aria-current="true">Account</button>
   <button type="button" class="secondary" data-settings-target="settings-kindle">Kindle e posta</button>
   <button type="button" class="secondary" data-settings-target="settings-library">La libreria</button>
   <button type="button" class="secondary" data-settings-target="settings-downloads">Download</button>
   <button type="button" class="secondary" data-settings-target="settings-sources">Fonti</button>
   <button type="button" class="secondary" data-settings-target="settings-language">Lingua</button>
   <button type="button" class="secondary" data-settings-target="update-settings">Aggiornamenti</button>
+  <button type="button" class="secondary" data-settings-target="settings-other">Altro</button>
  </nav>
+ <div id="settings-content">
  <div id="settings-account" class="settings-group" tabindex="-1">
   <h2 class="settings-section-title">Account</h2>
  <article class="card stack account-settings"><div><h2 id="current-account-name"></h2><p class="small muted">Libri e configurazione appartengono a questo account.</p></div><div class="button-row"><button id="change-account" class="secondary">Cambia account</button><button id="logout-account" class="secondary">Esci</button></div><button id="delete-account" class="danger" type="button">Elimina account</button></article>
@@ -211,10 +237,10 @@
  <div id="settings-language" class="settings-group" tabindex="-1">
  <article class="card stack language-settings"><div><h2>Lingua</h2><p class="small muted">Scegli la lingua dell’app. La preferenza viene ricordata su questo dispositivo.</p></div><div class="language-options" data-language-options></div><p id="language-settings-error" class="error-text" role="alert" hidden></p></article>
  </div>
- <div class="settings-group">
- <article class="card stack" id="update-settings" tabindex="-1"><h2>Aggiornamenti di Kindle Sync</h2><p id="update-current" class="small muted"></p><p id="update-status" class="notice" role="status" aria-live="polite"></p><div class="button-row"><button id="update-check" class="secondary" type="button" hidden>Controlla aggiornamenti</button><button id="update-install" class="primary" type="button" hidden>Installa aggiornamento</button></div></article>
+ <div class="settings-group" id="update-settings" tabindex="-1">
+ <article class="card stack"><h2>Aggiornamenti di Kindle Sync</h2><p id="update-current" class="small muted"></p><p id="update-status" class="notice" role="status" aria-live="polite"></p><div class="button-row"><button id="update-check" class="secondary" type="button" hidden>Controlla aggiornamenti</button><button id="update-install" class="primary" type="button" hidden>Installa aggiornamento</button></div></article>
  </div>
- <section id="settings-other" class="settings-group" aria-labelledby="settings-other-heading">
+ <section id="settings-other" class="settings-group" tabindex="-1" aria-labelledby="settings-other-heading">
   <h2 id="settings-other-heading">Altro</h2>
  <nav class="more-links" aria-labelledby="settings-other-heading">
   <button type="button" class="secondary" data-go="history">{{ ui_icon('M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0ZM12 7v5l3 1.75') }}Attività</button>
@@ -225,6 +251,8 @@
    <div class="stack diagnostics-content"><div id="diagnostics"></div><h3>Log essenziali</h3><div id="logs" class="log-list"></div></div>
   </details>
  </section>
+ </div>
+ </div>
 </section>
 </main>
 <nav class="bottom-nav" aria-label="Navigazione principale">
@@ -239,7 +267,7 @@
 </div>
 <dialog id="download-dialog" class="download-dialog"><div class="section-heading"><h2>Scarica libri</h2><button id="download-close" class="secondary" aria-label="Chiudi">×</button></div><p id="download-title" data-untranslated></p><p id="download-status" class="notice" role="status" aria-live="polite"></p><p class="small"><a id="download-bot-link" href="https://t.me/" target="_blank" rel="noopener noreferrer">Apri il bot su Telegram ↗</a></p></dialog>
 <section id="reader-view" class="reader-view" aria-label="Lettore libri" hidden>
- <header class="reader-header"><button id="reader-close" class="reader-icon" aria-label="Chiudi il libro e torna alla libreria">←</button><div class="reader-heading"><h1 id="reader-title">Apertura libro…</h1><p id="reader-section-label"></p></div><button id="reader-book-details" class="reader-icon" type="button" aria-label="Scheda libro" hidden>{{ ui_icon('M12 10v6m0-9h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z') }}</button><button id="reader-contents-toggle" class="reader-icon" aria-label="Indice e vai alla pagina" aria-controls="reader-contents" aria-expanded="false">☷</button><button id="reader-settings-toggle" class="reader-icon reader-aa" aria-label="Aspetto della pagina" aria-controls="reader-settings" aria-expanded="false">Aa</button></header>
+ <header class="reader-header"><button id="reader-close" class="reader-icon" aria-label="Chiudi il libro e torna alla libreria">←</button><div class="reader-heading"><h1 id="reader-title">Apertura libro…</h1><p id="reader-section-label"></p></div><button id="reader-book-details" class="reader-icon" type="button" aria-label="Scheda libro" hidden>{{ ui_icon('M12 10v6m0-9h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z') }}</button><button id="reader-contents-toggle" class="reader-icon" aria-label="Indice e vai alla pagina" aria-controls="reader-contents" aria-expanded="false">{{ ui_icon('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01') }}</button><button id="reader-settings-toggle" class="reader-icon reader-aa" aria-label="Aspetto della pagina" aria-controls="reader-settings" aria-expanded="false">Aa</button></header>
  <aside id="reader-contents" class="reader-panel" aria-label="Indice e pagine" hidden><div class="reader-panel-heading"><h2>Il tuo libro</h2><button class="reader-icon" data-close-reader-panel aria-label="Chiudi indice">×</button></div><label>Indice<select id="reader-toc" aria-label="Indice del libro"></select></label><form id="reader-jump"><label>Vai alla pagina<input id="reader-page-number" type="number" min="1" inputmode="numeric" required></label><button id="reader-jump-button" class="primary">Vai →</button></form><p id="reader-count-note" class="small muted"></p></aside>
  <aside id="reader-settings" class="reader-panel" aria-label="Aspetto della pagina" hidden><div class="reader-panel-heading"><h2>Come vuoi leggere?</h2><button class="reader-icon" data-close-reader-panel aria-label="Chiudi aspetto">×</button></div><div class="reader-size-controls"><span>Dimensione <strong id="reader-size-label">20 px</strong></span><button id="reader-smaller" class="secondary" aria-label="Riduci testo o zoom">A−</button><button id="reader-larger" class="secondary" aria-label="Ingrandisci testo o zoom">A+</button></div><label>Carattere<select id="reader-font"><option value="serif">Libro · con grazie</option><option value="sans">Semplice · senza grazie</option></select></label><label>Interlinea<select id="reader-leading"><option value="1.5">Compatta</option><option value="1.7">Comoda</option><option value="1.9">Ampia</option></select></label><button id="reader-theme" class="secondary">☾ Tema chiaro</button><p class="small muted">Le pagine si adattano allo schermo e al testo. La posizione di lettura viene conservata.</p><button id="reader-send" class="secondary">Invia al Kindle ↗</button></aside>
  <div id="reader-scroll" class="reader-scroll" tabindex="0" aria-label="Contenuto del libro"><p id="reader-status" class="notice" role="status">Apertura del libro… La prima conversione può richiedere un minuto.</p><div id="reader-paper" class="reader-paper" hidden><div id="reader-window" class="reader-window"><article id="reader-content" class="reader-content" hidden></article></div></div><div id="reader-pdf" class="reader-pdf" hidden><canvas id="reader-canvas" aria-label="Pagina PDF"></canvas><pre id="reader-pdf-text" class="sr-only"></pre></div></div>
@@ -265,7 +293,7 @@
    <label>Stato di lettura<select name="status"><option value="unread">Da leggere</option><option value="read">Letto</option></select></label>
   </div>
   <p id="shelves-book-name" class="muted" data-untranslated hidden></p>
-  <fieldset class="shelf-membership"><legend>Librerie</legend><div id="shelves-book-options"></div></fieldset>
+  <fieldset class="shelf-membership"><legend>Librerie</legend><div id="shelves-book-options"></div><p id="shelves-book-unassigned" class="muted" hidden>Senza selezione, il libro va in Senza libreria.</p></fieldset>
   <p class="error-text" role="alert" hidden></p>
   <button class="primary" type="submit">Salva libro</button>
  </form>
@@ -294,9 +322,11 @@
     <button type="button" class="secondary bookcase-add">{{ ui_icon('M12 5v14M5 12h14') }}</button>
    </div>
   </div>
-  <div class="bookcase-frame"><ul class="bookcase-levels"></ul></div>
+  <div class="bookcase-frame"><ul class="bookcase-levels"></ul><div class="bookcase-row-controls" hidden></div><div class="bookcase-decorations" aria-hidden="true"></div></div>
+  <div class="bookcase-footer"><button type="button" class="secondary bookcase-add-shelf">{{ ui_icon('M12 5v14M5 12h14') }}<span>Aggiungi ripiano</span></button></div>
  </section>
 </template>
+<template id="shelf-handle-template"><button type="button" class="bookcase-row-handle">{{ ui_icon('M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01') }}</button></template>
 <template id="shelf-volume-template">
  <li class="shelf-volume">
   <button class="shelf-volume-button" type="button">
@@ -343,10 +373,38 @@
 <dialog id="shelf-object-dialog" aria-labelledby="shelf-object-heading">
  <form id="shelf-object-form" class="stack">
   <div class="section-heading"><h2 id="shelf-object-heading">Oggetti sul ripiano</h2><button type="button" class="secondary shelves-close" aria-label="Chiudi">×</button></div>
+  <details class="object-picker-group" id="shelf-decoration-controls">
+   <summary>Decora un ripiano</summary>
+   <div class="shelf-decoration-fields">
+    <label>Ripiano<select id="shelf-decoration-row"></select></label>
+    <label>Decorazione<select id="shelf-decoration-kind">
+     <option value="">Nessuna decorazione</option><option value="warm">Lucine calde</option>
+     <option value="christmas">Lucine di Natale</option><option value="garland">Ghirlanda verde</option>
+    </select></label>
+    <div class="shelf-decoration-preview" aria-hidden="true"><div class="shelf-decoration"></div></div>
+    <button type="button" id="shelf-decoration-save" class="primary" disabled>Applica decorazione</button>
+   </div>
+  </details>
+  <details class="object-picker-group">
+   <summary>Candele e portacandele</summary>
+   <div class="object-options candle-options" role="group" aria-label="Candele e portacandele">
+    <button type="button" class="secondary" data-object-kind="candle-kronsangare"><img src="/static/editorial/objects/candle-kronsangare.webp" alt="" width="62" height="62"><span>Candela KRONSÅNGARE</span></button>
+    <button type="button" class="secondary" data-object-kind="candle-stone"><img src="/static/editorial/objects/candle-stone.webp" alt="" width="62" height="62"><span>Candela su pietra chiara</span></button>
+    <button type="button" class="secondary" data-object-kind="candle-ceramic"><img src="/static/editorial/objects/candle-ceramic.webp" alt="" width="62" height="62"><span>Lumino in ceramica</span></button>
+    <button type="button" class="secondary" data-object-kind="candle-brass"><img src="/static/editorial/objects/candle-brass.webp" alt="" width="62" height="62"><span>Portacandele doppio in ottone</span></button>
+   </div>
+  </details>
   <div id="shelf-object-options" class="object-options" role="group" aria-label="Oggetti già pronti">
    <button type="button" class="secondary" data-object-kind="plant"><img src="/static/editorial/objects/plant.webp" alt="" width="62" height="62"><span>Pianta</span></button>
    <button type="button" class="secondary" data-object-kind="bricks"><img src="/static/editorial/objects/bricks.webp" alt="" width="62" height="62"><span>Costruzione in mattoncini</span></button>
    <button type="button" class="secondary" data-object-kind="bookend"><img src="/static/editorial/objects/bookend.webp" alt="" width="62" height="62"><span>Fermalibri</span></button>
+   <button type="button" class="secondary" data-object-kind="globe"><img src="/static/editorial/objects/globe.webp" alt="" width="62" height="62"><span>Mappamondo</span></button>
+   <button type="button" class="secondary" data-object-kind="hourglass"><img src="/static/editorial/objects/hourglass.webp" alt="" width="62" height="62"><span>Clessidra</span></button>
+   <button type="button" class="secondary" data-object-kind="lamp"><img src="/static/editorial/objects/lamp.webp" alt="" width="62" height="62"><span>Lampada da lettura</span></button>
+   <button type="button" class="secondary" data-object-kind="brick-reader"><img src="/static/editorial/objects/brick-reader.webp" alt="" width="62" height="62"><span>Vasetto lettore</span></button>
+   <button type="button" class="secondary" data-object-kind="brick-daisies"><img src="/static/editorial/objects/brick-daisies.webp" alt="" width="62" height="62"><span>Vasetto lilla con margherite</span></button>
+   <button type="button" class="secondary" data-object-kind="brick-blue"><img src="/static/editorial/objects/brick-blue.webp" alt="" width="62" height="62"><span>Vasetto azzurro</span></button>
+   <button type="button" class="secondary" data-object-kind="brick-yellow"><img src="/static/editorial/objects/brick-yellow.webp" alt="" width="62" height="62"><span>Vasetto giallo</span></button>
   </div>
   <label>Foto su stand<input id="shelf-photo-file" type="file" accept="image/*"></label>
   <p class="error-text" role="alert" hidden></p>
@@ -355,7 +413,13 @@
 </dialog>
 <dialog id="shelf-object-details" aria-labelledby="object-details-heading">
  <div class="section-heading"><h2 id="object-details-heading" data-untranslated></h2><button type="button" class="secondary shelves-close" aria-label="Chiudi">×</button></div>
- <img id="object-details-image" alt="">
+ <div id="object-size-preview"><img id="object-details-image" alt=""></div>
+ <form id="object-size-form" class="stack">
+  <label for="object-size"><span>Dimensione</span><output id="object-size-value" for="object-size"></output></label>
+  <input id="object-size" type="range" min="50" max="140" step="5" value="100">
+  <p id="object-size-error" class="error-text" role="alert" hidden></p>
+  <button id="object-size-save" class="primary" type="submit" disabled>Salva dimensione</button>
+ </form>
  <button id="object-details-remove" type="button" class="danger">Rimuovi dal ripiano</button>
 </dialog>
 <template id="shelf-object-template">

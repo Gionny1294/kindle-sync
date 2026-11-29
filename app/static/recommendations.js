@@ -127,10 +127,18 @@
    }
   }finally{loadingSynopses=false;}
  }
+ function recommendationBooks(){
+  return data.books.filter(book=>book.categories.includes(category))
+   .sort((a,b)=>(a.ranks?.[category]||0)-(b.ranks?.[category]||0));
+ }
  function render(){
   if(!data)return;
-  const books=data.books.filter(b=>b.categories.includes(category)).sort((a,b)=>(a.ranks?.[category]||0)-(b.ranks?.[category]||0));
-  el('recommendation-count').textContent=category==='new'
+  const query=el('recommendation-search').value.trim();
+  const books=recommendationBooks();
+  const matches=searchMatches(query);
+  const matching=books.map((book,index)=>({book,index}))
+   .filter(({book})=>matches(book.title+' '+book.author));
+  el('recommendation-count').textContent=query?T('{count} libri',{count:matching.length}):category==='new'
    ? T('{count} libri',{count:books.length})+' · '+T('Usciti oggi e ieri')
    : T('{shown} libri · massimo {total}',{shown:books.length,total:data.limits[category]});
   el('recommendation-refresh').disabled=data.refreshing;
@@ -138,7 +146,7 @@
   notice('recommendation-status',data.refreshing?'Aggiornamento delle fonti in corso…':!active.length?'Attiva o aggiungi una fonte nelle impostazioni.':errors.length?'Alcune fonti non sono disponibili. Gli ultimi risultati restano visibili con la loro data.':'');
   el('recommendation-schedule').textContent=T('Prossima scansione: {date} · Europe/Rome',{date:new Date(data.next_run*1000).toLocaleString(window.KindleI18n.locale,{weekday:'long',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'})});
   const bookList = el('recommendation-books');
-  const markup=window.KindleI18n.html(books.map(bookCard).join('')||`<div class="empty"><strong>${category==='new'?'Nessuna uscita trovata per oggi o ieri.':'Nessun titolo disponibile.'}</strong></div>`);
+  const markup=window.KindleI18n.html(matching.map(({book,index})=>bookCard(book,index)).join('')||`<div class="empty"><strong>${query?'Nessun libro trovato':category==='new'?'Nessuna uscita trovata per oggi o ieri.':'Nessun titolo disponibile.'}</strong></div>`);
   if(bookMarkup!==markup){
    const expanded=new Set();
    for(const node of bookList.querySelectorAll('[data-recommendation-synopsis]')){
@@ -198,7 +206,8 @@
   const sources=[...el('recommendation-sources').children].map(node=>({name:node.querySelector('[data-source-name]').value,url:node.querySelector('[data-source-url]').value,category:node.querySelector('[data-source-category]').value,enabled:node.querySelector('[data-source-enabled]').checked}));
   try{data=await request('/api/recommendations/sources',{sources});sourceDirty=false;el('recommendation-sources').dataset.signature='';render();window.toast('Fonti salvate.');}catch(error){notice('recommendation-sources-error',error.message);}finally{button.disabled=false;}
  };
- document.addEventListener('click',event=>{const tab=event.target.closest('[data-recommendation-category]');if(tab){category=tab.dataset.recommendationCategory;document.querySelectorAll('[data-recommendation-category]').forEach(b=>{b.classList.toggle('active',b===tab);b.setAttribute('aria-pressed',String(b===tab));});render();}const button=event.target.closest('[data-recommendation-download]');if(button)download(data.books.filter(b=>b.categories.includes(category)).sort((a,b)=>(a.ranks?.[category]||0)-(b.ranks?.[category]||0))[Number(button.dataset.recommendationDownload)]);});
+ document.addEventListener('click',event=>{const tab=event.target.closest('[data-recommendation-category]');if(tab){category=tab.dataset.recommendationCategory;document.querySelectorAll('[data-recommendation-category]').forEach(b=>{b.classList.toggle('active',b===tab);b.setAttribute('aria-pressed',String(b===tab));});render();}const button=event.target.closest('[data-recommendation-download]');if(button)download(recommendationBooks()[Number(button.dataset.recommendationDownload)]);});
+ el('recommendation-search').oninput=render;
  const visibleCatalogueBatch=12;
  let searchBusy=false,searchGeneration=0,catalogueDownloading=false,loadingCatalogueDetails=false;
  let catalogue=null;
@@ -230,7 +239,7 @@
   catch(error){if(error.name!=='AbortError')notice('download-language-error',error.message);}
   finally{button.disabled=false;}
  };
- el('downloads-language-edit').onclick=()=>{location.hash='settings';setTimeout(()=>el('download-language-settings').scrollIntoView({block:'start',behavior:'smooth'}),0);};
+ el('downloads-language-edit').onclick=()=>{openSettings('download-language-settings');};
  function renderDownloadFolder(){
   if(!downloadFolderDirty)el('download-folder-input').value=telegram.folder||'';
   const summary=T('Destinazione: {folder}',{folder:telegram.destination});
@@ -244,7 +253,7 @@
   catch(error){if(error.name!=='AbortError')notice('download-folder-error',error.message);}
   finally{button.disabled=false;}
  };
- el('downloads-folder-edit').onclick=()=>{location.hash='settings';setTimeout(()=>el('download-folder-settings').scrollIntoView({block:'start',behavior:'smooth'}),0);};
+ el('downloads-folder-edit').onclick=()=>{openSettings('download-folder-settings');};
  function downloadMessage(saved){
   if(!saved.destination||saved.destination==='Libri/Singoli')return T('Salvato in Libri/Singoli: {name}',{name:saved.name});
   return T('Salvato in {folder}: {name}',{folder:saved.destination,name:saved.name});
@@ -392,7 +401,7 @@
   if(!option){showStatus(T(emptyMessage));return;}
   await downloadEdition(option,isCurrent,showStatus);
  }
- el('downloads-connect').onclick=()=>{location.hash='settings';setTimeout(()=>el('telegram-settings').scrollIntoView({block:'start',behavior:'smooth'}),0);};
+ el('downloads-connect').onclick=()=>{openSettings('telegram-settings');};
  async function fetchCataloguePage(){
   const generation=searchGeneration,accountEpoch=window.KindleAccounts.epoch;
   const isCurrent=()=>generation===searchGeneration&&accountEpoch===window.KindleAccounts.epoch;
@@ -475,7 +484,7 @@
  async function download(book,savedId=savedRecommendation(book||{},true)){
   if(!book)return;
   const accountEpoch=window.KindleAccounts.epoch;await loadTelegram();if(!window.KindleAccounts.active||accountEpoch!==window.KindleAccounts.epoch)return;
-  if(!telegram?.connected){location.hash='settings';window.toast('Collega Telegram per scaricare i libri.');setTimeout(()=>el('telegram-settings').scrollIntoView({block:'start',behavior:'smooth'}),0);return;}
+  if(!telegram?.connected){openSettings('telegram-settings');window.toast('Collega Telegram per scaricare i libri.');return;}
   const token=++downloadToken;
   const isCurrent=()=>token===downloadToken&&accountEpoch===window.KindleAccounts.epoch;
   const showStatus=message=>{el('download-status').textContent=message;};
@@ -496,6 +505,6 @@
   if(restore)el('recommendation-books').querySelector(`[data-reading-list-key="${CSS.escape(key)}"]`)?.focus();
  });
  window.addEventListener('kindle:page',event=>{if(['recommended','settings'].includes(event.detail.page))load();if(['downloads','settings'].includes(event.detail.page))loadTelegram();});
- window.addEventListener('kindle:account',()=>{clearTimeout(timer);data=null;telegram=null;loading=false;sourceDirty=false;downloadToken++;downloadLanguageDirty=false;lastDownloadLanguage=null;downloadFolderDirty=false;el('download-folder-form').reset();notice('download-folder-error','');el('download-folder-summary').textContent='';el('downloads-folder').textContent='';el('download-language-form').reset();notice('download-language-error','');el('download-language-summary').textContent='';el('downloads-language').textContent='';resetDownloadSearch();el('downloads-search-form').reset();notice('downloads-connection','Telegram da collegare.');el('downloads-connect').hidden=false;searchControls();for(const node of el('recommendation-books').querySelectorAll('[data-recommendation-synopsis]'))synopsisSizeObserver.unobserve(node);el('recommendation-books').replaceChildren();bookMarkup='';synopsisObserver.disconnect();pendingSynopses.clear();synopses.clear();el('recommendation-sources').replaceChildren();el('recommendation-sources').dataset.signature='';el('telegram-connect-form').reset();el('telegram-code-form').reset();el('download-dialog').close();for(const id of ['telegram-error','recommendation-sources-error','recommendation-status'])notice(id,'');if(window.KindleAccounts.active)load();});
+ window.addEventListener('kindle:account',()=>{el('recommendation-search').value='';clearTimeout(timer);data=null;telegram=null;loading=false;sourceDirty=false;downloadToken++;downloadLanguageDirty=false;lastDownloadLanguage=null;downloadFolderDirty=false;el('download-folder-form').reset();notice('download-folder-error','');el('download-folder-summary').textContent='';el('downloads-folder').textContent='';el('download-language-form').reset();notice('download-language-error','');el('download-language-summary').textContent='';el('downloads-language').textContent='';resetDownloadSearch();el('downloads-search-form').reset();notice('downloads-connection','Telegram da collegare.');el('downloads-connect').hidden=false;searchControls();for(const node of el('recommendation-books').querySelectorAll('[data-recommendation-synopsis]'))synopsisSizeObserver.unobserve(node);el('recommendation-books').replaceChildren();bookMarkup='';synopsisObserver.disconnect();pendingSynopses.clear();synopses.clear();el('recommendation-sources').replaceChildren();el('recommendation-sources').dataset.signature='';el('telegram-connect-form').reset();el('telegram-code-form').reset();el('download-dialog').close();for(const id of ['telegram-error','recommendation-sources-error','recommendation-status'])notice(id,'');if(window.KindleAccounts.active)load();});
  window.addEventListener('kindle:language',()=>{render();renderTelegram();retranslateCatalogue();if(window.KindleAccounts.active)loadTelegram();});
 })();

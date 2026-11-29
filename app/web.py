@@ -30,7 +30,7 @@ for profile in accounts.profiles():
             if exists:c.init()
 app=Flask(__name__)
 ASSET_VERSION=hashlib.sha256(b''.join(path.read_bytes() for path in
-    [Path(app.static_folder)/name for name in ['i18n.js','accounts.js','reader.js','app.js','recommendations.js','isbn.js','updates.js','reading-shelves.js','shelf-objects.js','spine-crop.js','style.css','shelves-design.css','editorial/bookshelf.webp','editorial/walnut-shelf.webp','editorial/objects/plant.webp','editorial/objects/bricks.webp','editorial/objects/bookend.webp','editorial/literata-latin.woff2','icon.svg','apple-touch-icon.png','cover-placeholder.svg','vendor/zxing/zxing.min.js']]+
+    [Path(app.static_folder)/name for name in ['i18n.js','accounts.js','reader.js','app.js','recommendations.js','isbn.js','updates.js','reading-shelves.js','shelf-objects.js','spine-crop.js','style.css','shelves-design.css','app-layout.css','editorial/bookshelf.webp','editorial/walnut-shelf.webp','editorial/objects/plant.webp','editorial/objects/bricks.webp','editorial/objects/bookend.webp','editorial/objects/globe.webp','editorial/objects/hourglass.webp','editorial/objects/lamp.webp','editorial/objects/brick-reader.webp','editorial/objects/brick-daisies.webp','editorial/objects/brick-blue.webp','editorial/objects/brick-yellow.webp','editorial/objects/candle-stone.webp','editorial/objects/candle-kronsangare.webp','editorial/objects/candle-ceramic.webp','editorial/objects/candle-brass.webp','editorial/literata-latin.woff2','icon.svg','apple-touch-icon.png','cover-placeholder.svg','vendor/zxing/zxing.min.js']]+
     sorted((Path(app.static_folder)/'locales').glob('*.json')))).hexdigest()[:12]
 app.config.update(MAX_CONTENT_LENGTH=46*1024*1024,MAX_FORM_MEMORY_SIZE=128*1024,MAX_FORM_PARTS=12)
 

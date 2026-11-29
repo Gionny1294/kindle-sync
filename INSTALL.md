@@ -111,7 +111,9 @@ Uploads are limited to **45 MB**. Email providers can impose lower limits, inclu
 
 The first account owns the installation's `library/` folder. Put books there or upload them. Other profiles start empty and can upload private books. Administrators can list account IDs with `docker compose exec app python -m app.account_admin list`; private folders are `data/users/ACCOUNT-ID/library/`.
 
-Use **Bookcase** to arrange books in separate bookcases. Hold a book or object to move it, or select **Rearrange books**. A short press opens the linked file or the book's details. To show a book spine, photograph it or choose an existing photo and crop it. Use **Objects** to add a plant, building bricks, a bookend or your own photo on a stand.
+Use **Bookcase** to arrange up to five books per shelf. Select **Add shelf** to create an empty shelf. Hold a book or object to move it, or select **Move books and shelves** and drag a shelf by its handle. Use the up and down arrow keys on the handle to move the entire shelf with its contents. A short press on a book opens its linked file or details. To show a book spine, choose a photo and crop it.
+
+Use **Objects** to place and resize decorations or a personal photo on a stand. Open **Decorate a shelf** to add warm lights, Christmas lights or a garland to a specific shelf.
 
 **To read** is a separate list. Save titles from Files, Recommended or Downloads. Kindle Sync links titles to EPUB metadata or unambiguous file names. Open or send a linked file from the list, or download an available edition through Telegram. When marking a book as read, you can give it a personal rating from 1 to 5 in half-point steps. Book details show the date added and the finish date when recorded.
 

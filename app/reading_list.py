@@ -314,12 +314,12 @@ def split_views(db, books):
     return library, queue
 
 
-def update(body, *, catalogue_book=None, view='in_queue'):
+def update(body, *, catalogue_book=None, view='in_queue', connection=None):
     if len(body) != 1 or not isinstance(value := next(iter(body.values()), None), str):
         raise ValueError('Richiesta non valida.')
     action = next(iter(body))
     if action == 'remove_id':
-        with c.transaction() as db:
+        with (c.transaction() if connection is None else contextlib.nullcontext(connection)) as db:
             if db.execute('SELECT 1 FROM reading_list WHERE id=?', (value,)).fetchone():
                 set_view(db, value, view, False)
         return
@@ -333,7 +333,7 @@ def update(body, *, catalogue_book=None, view='in_queue'):
             raise ValueError('Libro non disponibile.')
     elif action != 'file_id':
         raise ValueError('Richiesta non valida.')
-    with c.transaction() as db:
+    with (c.transaction() if connection is None else contextlib.nullcontext(connection)) as db:
         saved = entries(db)
         catalog = current_catalog(db)
         if action == 'file_id':
