@@ -238,9 +238,7 @@ def state():
                     if row['available'] and row['digest'] in saved_by_digest}
         saved_files=saved_by_file(saved_books)
         library_files=saved_by_file(library_books)
-        personal_shelves=reading_shelves.snapshot(db)
-        unsorted_books=reading_shelves.ordered_ids(db,'')
-        objects,layouts=reading_objects.snapshot(db,personal_shelves,unsorted_books)
+        library_layout=reading_shelves.layout_state(db)
         spines=reading_spines.snapshot(db)
         files=[{k:r[k] for k in ['id','name','size','origin','available','created','sent_at','job_status','detail','job_id','auto_send']} for r in rows]
         for f in files:
@@ -279,8 +277,8 @@ def state():
         last=db.execute('SELECT max(sent_at) FROM sent').fetchone()[0]
         logs=[dict(r) for r in db.execute('SELECT created,message FROM events ORDER BY id DESC LIMIT 60')]
     cfg=c.config()
-    return jsonify(account=public_account(g.account),setup_required=settings.get('setup_complete')!='1',mail_ready=settings.get('mail_verified')=='1' and not c.config_errors(),files=files,jobs=jobs,legacy=legacy,last_sent=last,logs=logs,recent_sent=recent,reading_list=saved_books,reading_list_files=saved_files,reading_shelves=personal_shelves,library_books=library_books,library_files=library_files,
-       library_unsorted=unsorted_books,library_spines=spines,library_objects=objects,library_layouts=layouts,
+    return jsonify(account=public_account(g.account),setup_required=settings.get('setup_complete')!='1',mail_ready=settings.get('mail_verified')=='1' and not c.config_errors(),files=files,jobs=jobs,legacy=legacy,last_sent=last,logs=logs,recent_sent=recent,reading_list=saved_books,reading_list_files=saved_files,library_books=library_books,library_files=library_files,
+       **library_layout,library_spines=spines,
        library_check=dict(library_check) if library_check else None,
        schedule={'paused':settings['paused']=='1','interval_minutes':int(settings['interval_minutes']),'next_run':float(settings['next_run'])},
        diagnostics={'worker_ok':time.time()-float(settings['heartbeat'])<180,'last_scan':float(settings['scan']),

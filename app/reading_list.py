@@ -291,6 +291,7 @@ def set_view(db, entry_id, view, enabled):
             db.execute('DELETE FROM reading_shelf_books WHERE entry_id=?',(entry_id,))
             db.execute('DELETE FROM reading_shelf_order WHERE entry_id=?',(entry_id,))
             db.execute('DELETE FROM reading_shelf_layout WHERE item=?',('book:'+entry_id,))
+            db.execute('DELETE FROM reading_shelf_positions WHERE item=?',('book:'+entry_id,))
     db.execute('''DELETE FROM reading_list WHERE id=? AND EXISTS
         (SELECT 1 FROM reading_entry_views WHERE entry_id=? AND in_library=0 AND in_queue=0)''',
         (entry_id, entry_id))

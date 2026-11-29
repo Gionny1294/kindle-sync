@@ -51,6 +51,14 @@ def snapshot(db):
     return list(shelves.values())
 
 
+def layout_state(db):
+    cases=snapshot(db)
+    unsorted=ordered_ids(db,'')
+    objects,layouts=reading_objects.snapshot(db,cases,unsorted)
+    return {'reading_shelves':cases,'library_unsorted':unsorted,'library_objects':objects,
+            'library_layouts':layouts,'library_positions':reading_objects.positions(db)}
+
+
 def reorder(db, body):
     case_id, entry_id, adjacent = (body.get(key) for key in ('case_id','id','adjacent'))
     after = body.get('after')
@@ -100,8 +108,12 @@ def change(body):
             if operation=='move-shelf':
                 return reading_objects.move_shelf(db,case_id,books,body)
             return reading_objects.decorate_shelf(db,case_id,books,body)
-        if operation=='move-slot':
-            return reading_objects.move(db,body)
+        if operation in ('move-slot','position-slot'):
+            if operation=='move-slot':
+                reading_objects.move(db,body)
+            else:
+                reading_objects.place_item(db,body)
+            return {'ok':True,**layout_state(db)}
         if operation == 'reorder':
             return reorder(db,body)
         if operation in ('remove-book','queue-book'):
@@ -127,6 +139,7 @@ def change(body):
                 raise ValueError('Scaffale non trovato.')
             db.execute('DELETE FROM reading_shelf_order WHERE case_id=?',(identifier,))
             db.execute('DELETE FROM reading_shelf_layout WHERE case_id=?',(identifier,))
+            db.execute('DELETE FROM reading_shelf_positions WHERE case_id=?',(identifier,))
             db.execute("UPDATE reading_shelf_objects SET case_id='' WHERE case_id=?",(identifier,))
             return {}
         if operation in ('add-book', 'place-book', 'file-book'):
@@ -162,9 +175,12 @@ def change(body):
                            ((shelf,entry_id) for shelf in old_shelves-chosen))
             db.executemany('DELETE FROM reading_shelf_layout WHERE case_id=? AND item=?',
                            ((shelf,'book:'+entry_id) for shelf in old_shelves-chosen))
+            db.executemany('DELETE FROM reading_shelf_positions WHERE case_id=? AND item=?',
+                           ((shelf,'book:'+entry_id) for shelf in old_shelves-chosen))
             if chosen:
                 db.execute("DELETE FROM reading_shelf_order WHERE case_id='' AND entry_id=?",(entry_id,))
                 db.execute("DELETE FROM reading_shelf_layout WHERE case_id='' AND item=?",('book:'+entry_id,))
+                db.execute("DELETE FROM reading_shelf_positions WHERE case_id='' AND item=?",('book:'+entry_id,))
             db.execute('DELETE FROM reading_shelf_books WHERE entry_id=?', (entry_id,))
             db.executemany('INSERT INTO reading_shelf_books(shelf_id,entry_id) VALUES (?,?)',
                            ((item, entry_id) for item in chosen))

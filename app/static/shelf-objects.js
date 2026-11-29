@@ -86,6 +86,7 @@
   const image=tile.querySelector('img');
   if(object.kind==='photo')image.addEventListener('load',()=>{
    tile.style.setProperty('--photo-ratio',image.naturalWidth/image.naturalHeight);
+   window.KindleShelves?.positionChanged(tile);
   },{once:true});
   image.src=object.url;
   return tile;

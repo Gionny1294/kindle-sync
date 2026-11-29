@@ -5,7 +5,8 @@
  const pageSize=48;
  const booksPerShelf=5;
  const select=get('shelves-select'), search=get('shelves-search');
- const rack=get('reading-list'), caseTemplate=get('bookcase-template'), volumeTemplate=get('shelf-volume-template');
+ const rack=get('reading-list'), libraryPage=get('page-bookcases');
+ const caseTemplate=get('bookcase-template'), volumeTemplate=get('shelf-volume-template');
  const handleTemplate=get('shelf-handle-template');
  const detailDialog=get('shelf-title-dialog'), detailContent=get('shelf-title-content');
  const arrangeToggle=get('shelves-arrange'), arrangeHelp=get('shelves-arrange-help');
@@ -16,7 +17,8 @@
  const confirmImport=get('shelves-import-confirm');
  let data, status='all', limit=pageSize, selection='', editId='', bookId='', bookFileId='', pendingCsv='';
  let lastOptions='', lastBookcases='', detailId='', lastDetails='';
- let arranging=false,reordering=false,dragging=null,rowDragging=null,dropTarget=null,scrollFrame=0,heldClick=null,openedShelfId='';
+ let arranging=false,reordering=false,dragging=null,rowDragging=null,dropTarget=null,scrollFrame=0,openedShelfId='';
+ let suppressClickUntil=0,viewportIntent=0;
  const shelfResize=new ResizeObserver(entries=>entries.forEach(({target})=>renderHandles(target)));
 
  function error(form,message=''){
@@ -58,9 +60,10 @@
   const members=(caseKey,name)=>{
    const objects=filtering?[]:model.library_objects[caseKey]||[];
    const objectIndex=new Map(objects.map(item=>['object:'+item.id,{object:item}]));
+   const positions=filtering?{}:model.library_positions?.[caseKey]||{};
    const matches=(model.library_layouts[caseKey]||[]).flatMap(key=>{
     const item=indexed.get(key)||objectIndex.get(key);
-    if(item)return [item];
+    if(item)return [{...item,key,x:positions[key]}];
     if(filtering)return [];
     if(key.startsWith('shelf:'))return [{shelf:key}];
     if(key.startsWith('decor:'))return [{decoration:key}];
@@ -115,8 +118,24 @@
   return tile;
  }
 
- function makeCase(group, filtering) {
-  const node=caseTemplate.content.firstElementChild.cloneNode(true);
+ function syncChildren(parent,nodes){
+  let next=parent.firstElementChild;
+  for(const node of nodes){
+   if(node===next)next=next.nextElementSibling;
+   else parent.insertBefore(node,next);
+  }
+  while(next){
+   const unused=next;
+   next=next.nextElementSibling;
+   unused.remove();
+  }
+ }
+
+ function makeCase(group,filtering,existing,moved) {
+  const node=existing||caseTemplate.content.firstElementChild.cloneNode(true);
+  const signature=JSON.stringify([group,filtering,window.KindleI18n.language]);
+  if(node.dataset.renderSignature===signature)return node;
+  node.dataset.renderSignature=signature;
   node.dataset.bookcase=group.key;
   const heading=node.querySelector('h2');
   heading.id='bookcase-'+(group.key||'unassigned');
@@ -129,6 +148,9 @@
   add.setAttribute('aria-label',translate('Aggiungi libro')+' · '+group.name);
   add.title=translate('Aggiungi libro');
   const shelves=node.querySelector('ul');
+  const tiles=new Map([...shelves.querySelectorAll('[data-shelf-item]')]
+   .map(button=>[button.dataset.shelfItem,button.closest('.shelf-volume')]));
+  const children=[];
   const objects=node.querySelector('.bookcase-object');
   objects.dataset.objectsFor=group.key;
   objects.setAttribute('aria-label',translate('Oggetti')+' · '+group.name);
@@ -138,11 +160,11 @@
   addShelf.setAttribute('aria-label',translate('Aggiungi ripiano')+' · '+group.name);
 
   function startLine(){
-   if(!shelves.children.length)return;
+   if(!children.length)return;
    const breakLine=document.createElement('li');
    breakLine.className='bookcase-break';
    breakLine.setAttribute('aria-hidden','true');
-   shelves.append(breakLine);
+   children.push(breakLine);
   }
   const segments=[{anchor:'',items:[]}];
   for(const item of group.items){
@@ -161,12 +183,14 @@
     row.className='bookcase-empty-row';
     row.dataset.dropShelf=segment.decoration||segment.anchor||segments[1]?.anchor||'';
     row.dataset.dropAfter=String(Boolean(segment.decoration||segment.anchor));
-    const message=document.createElement('span');
-    message.className='bookcase-empty';
-    message.textContent=translate(filtering?'Nessun libro trovato':segments.length>1?'Ripiano vuoto':'Questa libreria è vuota.');
-    row.append(message);
+    if(filtering){
+     const message=document.createElement('span');
+     message.className='bookcase-empty';
+     message.textContent=translate('Nessun libro trovato');
+     row.append(message);
+    }
     markStart(row,segment);
-    shelves.append(row);
+    children.push(row);
     continue;
    }
    let books=0;
@@ -175,12 +199,25 @@
      startLine();
      books=0;
     }
-    const tile=item.book?makeVolume(item.book,group.key):window.KindleShelfObjects.make(item.object,group.key);
+    const itemSignature=JSON.stringify([item.book||item.object,window.KindleI18n.language]);
+    let tile=tiles.get(item.key)||(moved?.target===group.key&&moved.key===item.key?moved.tile:null);
+    if(tile?.dataset.itemSignature!==itemSignature){
+     tile=item.book?makeVolume(item.book,group.key):window.KindleShelfObjects.make(item.object,group.key);
+     tile.dataset.itemSignature=itemSignature;
+    }else{
+     for(const control of tile.querySelectorAll('[data-case-key]'))control.dataset.caseKey=group.key;
+    }
+    delete tile.dataset.shelfAnchor;
+    delete tile.dataset.shelfDecor;
+    delete tile.dataset.shelfX;
+    if(Number.isInteger(item.x))tile.dataset.shelfX=String(item.x);
     if(!position)markStart(tile,segment);
     if(item.book)books++;
-    shelves.append(tile);
+    children.push(tile);
    }
   }
+  syncChildren(shelves,children);
+  delete shelves.dataset.positionSignature;
   return node;
  }
 
@@ -203,7 +240,9 @@
   syncReadingMarks(detailContent);
  }
 
- function renderBookcases(model) {
+ function renderBookcases(model,moved=null) {
+  const viewport=libraryPage.hidden?null:
+   moved?.viewport?.intent===viewportIntent?moved.viewport:windowPosition();
   data=model;
   const shelves=model.reading_shelves||[];
   updatePicker(shelves);
@@ -228,18 +267,19 @@
   get('shelves-more').hidden=!groups.some(group=>group.more);
   const signature=JSON.stringify([groups,filtering,window.KindleI18n.language]);
   if(signature!==lastBookcases){
-   const previous=rack.contains(document.activeElement)?document.activeElement:null;
-   const nodes=groups.map(group=>makeCase(group,filtering));
+   const previous=!moved?.viewport&&rack.contains(document.activeElement)?document.activeElement:null;
+   if(dragging)resetDrag();
+   if(rowDragging)resetRowDrag();
+   const sections=new Map([...rack.querySelectorAll('.bookcase')].map(node=>[node.dataset.bookcase,node]));
+   const nodes=groups.map(group=>makeCase(group,filtering,sections.get(group.key),moved));
    if(!nodes.length){
     const empty=document.createElement('p');
     empty.className='empty';
     empty.textContent=translate('Nessun libro trovato');
     nodes.push(empty);
    }
-   if(dragging)resetDrag();
-   if(rowDragging)resetRowDrag();
    shelfResize.disconnect();
-   rack.replaceChildren(...nodes);
+   syncChildren(rack,nodes);
    for(const list of rack.querySelectorAll('.bookcase-levels')){
     shelfResize.observe(list);
     renderHandles(list);
@@ -259,6 +299,16 @@
    }
   }
   renderDetails(model);
+  restoreWindowPosition(viewport);
+ }
+
+ function windowPosition(){return {left:window.scrollX,top:window.scrollY,intent:viewportIntent};}
+
+ function restoreWindowPosition(viewport){
+  if(!viewport||libraryPage.hidden)return;
+  const documentHeight=document.scrollingElement.scrollHeight;
+  const top=Math.min(viewport.top,Math.max(0,documentHeight-document.scrollingElement.clientHeight));
+  if(Math.abs(window.scrollY-top)>.5||Math.abs(window.scrollX-viewport.left)>.5)window.scrollTo(viewport.left,top);
  }
 
  function showDetails(id) {
@@ -386,17 +436,92 @@
    if(!tile.matches('.shelf-volume,.bookcase-empty-row'))continue;
    const rect=tile.getBoundingClientRect();
    const y=rect.top-top;
-   if(rows.at(-1)?.y!==y)rows.push({y,height:rect.height,items:[]});
-   const items=rows.at(-1).items;
+   if(rows.at(-1)?.y!==y)rows.push({y,height:rect.height,items:[],tiles:[]});
+   const current=rows.at(-1);
+   const items=current.items;
    if(tile.dataset.shelfAnchor)items.push(tile.dataset.shelfAnchor);
    if(tile.dataset.shelfDecor){
     items.push(tile.dataset.shelfDecor);
-    rows.at(-1).decoration=tile.dataset.shelfDecor.split(':')[1];
+    current.decoration=tile.dataset.shelfDecor.split(':')[1];
    }
    const key=tile.querySelector('[data-shelf-item]')?.dataset.shelfItem;
-   if(key)items.push(key);
+   if(key){items.push(key);current.tiles.push(tile);}
   }
   return rows;
+ }
+
+ function shelfBounds(list){
+  const rect=list.getBoundingClientRect();
+  const style=getComputedStyle(list);
+  const left=Number.parseFloat(style.paddingLeft);
+  const right=Number.parseFloat(style.paddingRight);
+  return {left:rect.left+left,width:Math.max(0,rect.width-left-right-.05)};
+ }
+
+ function fitPositions(items,width){
+  let remaining=items.reduce((sum,item)=>sum+item.width,0);
+  let end=0;
+  return items.map((item,index)=>{
+   const x=Math.max(end,Math.min(width-remaining,item.x??(end+(index&&!item.touches?6:0))));
+   remaining-=item.width;
+   end=x+item.width;
+   return {...item,x};
+  });
+ }
+
+ function applyShelfPositions(list){
+  if(!list.offsetWidth)return;
+  const {width}=shelfBounds(list);
+  const children=[...list.children].filter(child=>!child.hasAttribute('data-position-break'));
+  const measured=children.map(tile=>tile.matches('.shelf-volume')?
+   {tile,width:tile.getBoundingClientRect().width,x:tile.dataset.shelfX}:null);
+  const signature=JSON.stringify([width,measured.map(item=>item?[item.width,item.x]:null)]);
+  if(signature===list.dataset.positionSignature)return;
+  list.dataset.positionSignature=signature;
+  list.querySelectorAll('[data-position-break]').forEach(line=>line.remove());
+  let segment=[];
+  function placeSegment(){
+   if(!segment.some(item=>item.x!==undefined)){
+    for(const {tile} of segment){delete tile.dataset.shelfPlaced;tile.style.removeProperty('--placed-gap');}
+   }else{
+    let row=[],total=0,preferredEnd=0;
+    function placeRow(){
+     let end=0;
+     for(const item of fitPositions(row,width)){
+      item.tile.dataset.shelfPlaced='';
+      item.tile.style.setProperty('--placed-gap',Math.max(0,item.x-end)+'px');
+      end=item.x+item.width;
+     }
+    }
+    for(const item of segment){
+     const x=item.x===undefined?undefined:Number(item.x)*width/10000;
+     const pastPlacedItems=x===undefined&&row.some(entry=>entry.x!==undefined)&&preferredEnd+item.width>width+.25;
+     if(row.length&&(total+item.width>width+.25||pastPlacedItems)){
+      placeRow();
+      const line=document.createElement('li');
+      line.className='bookcase-break';
+      line.dataset.positionBreak='';
+      line.setAttribute('aria-hidden','true');
+      list.insertBefore(line,item.tile);
+      row=[];
+      total=0;
+      preferredEnd=0;
+     }
+     const previous=row.at(-1)?.tile;
+     const touches=previous?.dataset.facing==='spine'&&item.tile.dataset.facing==='spine';
+     preferredEnd=Math.max(preferredEnd,x??(preferredEnd+(previous&&!touches?6:0)))+item.width;
+     row.push({...item,x,touches});
+     total+=item.width;
+    }
+    placeRow();
+   }
+   segment=[];
+  }
+  for(const item of measured){
+   if(item)segment.push(item);
+   else placeSegment();
+  }
+  placeSegment();
  }
 
  function rowsForDecoration(caseKey){
@@ -410,7 +535,7 @@
  }
 
  function renderDecorations(list,rows){
-  const layer=list.parentElement.lastElementChild;
+  const layer=list.parentElement.querySelector('.bookcase-decorations');
   const decorated=rows.filter(row=>row.decoration);
   const signature=JSON.stringify(decorated.map(row=>[row.y,row.decoration]));
   if(signature===layer.dataset.signature)return;
@@ -425,6 +550,7 @@
  }
 
  function renderHandles(list){
+  applyShelfPositions(list);
   const controls=list.nextElementSibling;
   const visible=list.offsetWidth?physicalRows(list):[];
   renderDecorations(list,visible);
@@ -501,8 +627,7 @@
  }
 
  function clearDrop(){
-  if(dropTarget?.slot)delete dropTarget.slot.dataset.drop;
-  if(dropTarget?.empty)delete dropTarget.empty.dataset.emptyDrop;
+  dropTarget?.guide?.remove();
  }
 
  function resetDrag(){
@@ -517,26 +642,67 @@
  function aimDrop(){
   const live=dragging;
   if(!live?.active)return;
-  const point=document.elementFromPoint(live.x,live.y);
-  const section=point?.closest('.bookcase');
-  const empty=point?.closest('[data-drop-shelf]');
-  clearDrop();
-  if(empty){
-   empty.dataset.emptyDrop='true';
-   dropTarget={section,empty,adjacent:empty.dataset.dropShelf,after:empty.dataset.dropAfter==='true'};
+  if(status!=='all'||search.value.trim()){
+   clearDrop();
+   dropTarget={filtered:true};
    return;
   }
-  const nearest=section?[...section.querySelectorAll('.shelf-volume')].filter(item=>item!==live.slot)
-   .reduce((best,item)=>{
-    const rect=item.getBoundingClientRect();
-    const distance=Math.hypot(live.x-rect.x-rect.width/2,live.y-rect.y-rect.height/2);
-    return !best||distance<best.distance?{slot:item,rect,distance}:best;
-   },null):null;
-  if(nearest){
-   const after=live.x>nearest.rect.x+nearest.rect.width/2;
-   nearest.slot.dataset.drop=after?'after':'before';
-   dropTarget={section,slot:nearest.slot,after};
-  }else dropTarget=null;
+  const frame=document.elementFromPoint(live.x,live.y)?.closest('.bookcase-frame');
+  const previous=dropTarget;
+  if(!frame){clearDrop();dropTarget=null;return;}
+  const section=frame.closest('.bookcase');
+  const list=frame.querySelector('.bookcase-levels');
+  const sourceList=live.section.querySelector('.bookcase-levels');
+  const sourceRows=physicalRows(sourceList);
+  const rows=sourceList===list?sourceRows:physicalRows(list);
+  const relativeY=live.y-frame.getBoundingClientRect().top;
+  const destination=rows.findIndex(row=>relativeY<row.y+row.height);
+  const rowIndex=destination<0?rows.length-1:destination;
+  const row=rows[rowIndex];
+  const sourceIndex=sourceRows.findIndex(candidate=>candidate.tiles.includes(live.slot));
+  const source=sourceRows[sourceIndex];
+  if(!row||!source){clearDrop();dropTarget=null;return;}
+
+  const key=live.button.dataset.shelfItem;
+  const bounds=shelfBounds(list);
+  const sourceBounds=sourceList===list?bounds:shelfBounds(sourceList);
+  function rowItems(shelf,measurement){
+   return shelf.tiles.flatMap(tile=>{
+    const id=tile.querySelector('[data-shelf-item]').dataset.shelfItem;
+    if(id===key)return [];
+    const rect=tile.getBoundingClientRect();
+    return [{id,x:rect.left-measurement.left,width:rect.width}];
+   });
+  }
+  const entries=rowItems(row,bounds);
+  const itemWidth=live.slot.getBoundingClientRect().width;
+  const tooManyBooks=key.startsWith('book:')&&entries.filter(entry=>entry.id.startsWith('book:')).length>=booksPerShelf;
+  if(tooManyBooks||entries.reduce((sum,entry)=>sum+entry.width,itemWidth)>bounds.width+.3){
+   clearDrop();
+   dropTarget={invalid:true};
+   return;
+  }
+  const x=Math.max(0,Math.min(bounds.width-itemWidth,live.x-bounds.left-live.grab));
+  entries.push({id:key,x,width:itemWidth});
+  entries.sort((a,b)=>a.x-b.x);
+  const planned=fitPositions(entries,bounds.width);
+  const toCoords=(items,width)=>Object.fromEntries(items.map(item=>
+   [item.id,Math.max(0,Math.min(10000,Math.round(item.x/Math.max(width,1)*10000)))]));
+  const guide=previous?.guide&&previous.guide.parentElement===frame?previous.guide:document.createElement('div');
+  if(guide!==previous?.guide){clearDrop();guide.className='bookcase-placement-guide';frame.append(guide);}
+  const point=planned.find(item=>item.id===key);
+  const frameRect=frame.getBoundingClientRect();
+  const buttonHeight=live.button.getBoundingClientRect().height;
+  const ledge=Number.parseFloat(getComputedStyle(live.slot).paddingBottom);
+  guide.style.left=(bounds.left-frameRect.left+point.x)+'px';
+  guide.style.top=(row.y+row.height-ledge-buttonHeight)+'px';
+  guide.style.width=point.width+'px';
+  guide.style.height=buttonHeight+'px';
+  dropTarget={guide,section,body:{operation:'position-slot',item:key,
+   source:{case_id:live.button.dataset.caseKey,rows:sourceRows.map(entry=>entry.items),row:sourceIndex,
+    positions:toCoords(rowItems(source,sourceBounds),sourceBounds.width)},
+   target:{case_id:section.dataset.bookcase,rows:rows.map(entry=>entry.items),row:rowIndex,
+    positions:toCoords(planned,bounds.width)}}};
  }
 
  function dragScroll(){
@@ -548,24 +714,42 @@
   scrollFrame=requestAnimationFrame(dragScroll);
  }
 
- async function moveItem(button,adjacent,after,target=button.dataset.caseKey){
-  if(reordering||button===adjacent)return;
+ async function commitItemMove(button,body,target,viewport=null){
+  if(reordering)return;
+  const epoch=window.KindleAccounts.epoch;
+  const moved={key:button.dataset.shelfItem,tile:button.closest('.shelf-volume'),target,viewport};
   reordering=true;
-  await editLibrary(button,'/api/reading-shelves',{
+  try{
+   const {ok,...layout}=await api('/api/reading-shelves',body);
+   if(refreshTask?.epoch===epoch)await refreshTask.promise;
+   if(epoch!==window.KindleAccounts.epoch||!data)return;
+   Object.assign(data,layout);
+   renderBookcases(data,moved);
+   if(!viewport){
+    const settled=windowPosition();
+    const fresh=[...rack.querySelectorAll('[data-shelf-item]')].find(item=>
+     item.dataset.shelfItem===moved.key&&item.dataset.caseKey===target);
+    fresh?.focus({preventScroll:true});
+    restoreWindowPosition(settled);
+   }
+  }catch(cause){
+   if(cause.name!=='AbortError'&&epoch===window.KindleAccounts.epoch)toast(cause.message);
+  }finally{reordering=false;}
+ }
+
+ function moveItem(button,adjacent,after,target=button.dataset.caseKey){
+  if(button===adjacent)return;
+  commitItemMove(button,{
    operation:'move-slot',case_id:button.dataset.caseKey,item:button.dataset.shelfItem,
    target_case:target,adjacent:(typeof adjacent==='string'?adjacent:adjacent?.dataset.shelfItem)||null,after
-  },()=>{
-   const fresh=[...rack.querySelectorAll('[data-shelf-item]')].find(item=>
-    item.dataset.shelfItem===button.dataset.shelfItem&&item.dataset.caseKey===target);
-   fresh?.focus({preventScroll:true});
-  });
-  reordering=false;
+  },target);
  }
 
  function armHold(button,pointer,x,y,capture=false){
   if(reordering||dragging||rowDragging||!button)return;
   const slot=button.closest('.shelf-volume');
-  dragging={button,slot,section:slot.closest('.bookcase'),pointer,startX:x,startY:y,x,y,active:false};
+  dragging={button,slot,section:slot.closest('.bookcase'),pointer,startX:x,startY:y,x,y,
+   grab:x-slot.getBoundingClientRect().left,active:false};
   const activate=()=>{
    if(!dragging)return;
    dragging.active=true;
@@ -592,12 +776,24 @@
   const target=dropTarget;
   resetDrag();
   if(!active)return false;
-  heldClick=button;
+  suppressClickUntil=performance.now()+750;
   if(target&&Math.hypot(x-startX,y-startY)>6){
-   moveItem(button,target.adjacent||target.slot?.querySelector('[data-shelf-item]'),target.after,target.section.dataset.bookcase);
+   if(target.filtered)toast('Usa Sposta libri e ripiani per mostrare tutti gli elementi.');
+   else if(target.invalid)toast('Non c’è spazio su questo ripiano.');
+   else commitItemMove(button,target.body,target.section.dataset.bookcase,windowPosition());
   }
   return true;
  }
+
+ for(const name of ['pointerdown','touchstart','keydown','wheel']){
+  document.addEventListener(name,()=>{viewportIntent++;suppressClickUntil=0;},{capture:true,passive:true});
+ }
+ document.addEventListener('click',event=>{
+  if(!event.isTrusted||performance.now()>=suppressClickUntil)return;
+  suppressClickUntil=0;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+ },true);
 
  arrangeToggle.addEventListener('click',()=>setArrange(!arranging));
  rack.addEventListener('pointerdown',event=>{
@@ -608,7 +804,6 @@
    return;
   }
   if(event.pointerType==='touch'||!event.isPrimary||event.button!==0)return;
-  heldClick=null;
   armHold(event.target.closest('[data-shelf-item]'),event.pointerId,event.clientX,event.clientY,true);
  });
  window.addEventListener('pointermove',event=>{
@@ -634,7 +829,6 @@
   if(event.pointerType!=='touch'&&dragging?.pointer===event.pointerId)releaseHold();
  });
  rack.addEventListener('touchstart',event=>{
-  heldClick=null;
   if(event.touches.length!==1){resetDrag();return;}
   const touch=event.touches[0];
   armHold(event.target.closest('[data-shelf-item]'),'touch:'+touch.identifier,touch.clientX,touch.clientY);
@@ -709,7 +903,6 @@
   const addShelf=event.target.closest('[data-add-shelf]');
   const objects=event.target.closest('[data-objects-for]');
   const item=event.target.closest('[data-shelf-item]');
-  if(item&&item===heldClick&&event.detail){heldClick=null;return;}
   const mark=event.target.closest('[data-shelf-unread]');
   if(volume&&!arranging)openVolume(volume.dataset.shelfVolume);
   if(add)showBook('',add.dataset.addToBookcase);
@@ -872,5 +1065,9 @@
   lastDetails='';
   for(const dialog of [editDialog,bookDialog,importDialog,detailDialog])if(dialog.open)dialog.close();
  });
- window.KindleShelves={render:renderBookcases,hasFile,showFile,rowsForDecoration};
+ function positionChanged(tile){
+  const list=tile.closest('.bookcase-levels');
+  if(list?.isConnected)renderHandles(list);
+ }
+ window.KindleShelves={render:renderBookcases,hasFile,showFile,rowsForDecoration,positionChanged};
 })();

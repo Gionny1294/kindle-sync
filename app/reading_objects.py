@@ -52,6 +52,7 @@ def save(body):
             if operation=='delete':
                 db.execute('DELETE FROM reading_shelf_objects WHERE id=?',(identifier,))
                 db.execute('DELETE FROM reading_shelf_layout WHERE item=?',('object:'+identifier,))
+                db.execute('DELETE FROM reading_shelf_positions WHERE item=?',('object:'+identifier,))
             else:
                 size=body.get('size')
                 if type(size) is not int or not 50<=size<=140 or size%5:
@@ -126,6 +127,29 @@ def write_layout(db,case_id,items):
                    ((case_id,item,index) for index,item in enumerate(items)))
 
 
+def positions(db):
+    result={}
+    for row in db.execute('SELECT case_id,item,x FROM reading_shelf_positions'):
+        result.setdefault(row['case_id'],{})[row['item']]=row['x']
+    return result
+
+
+def transfer_item(db,source,target,item):
+    kind,identifier=item.split(':',1)
+    if kind=='book':
+        others=db.execute('SELECT count(*) FROM reading_shelf_books WHERE entry_id=? AND shelf_id!=?',
+                          (identifier,source)).fetchone()[0]
+        if not target and others:
+            raise ValueError('Il libro è in più librerie. Usa Scegli librerie per toglierlo da tutte.')
+        db.execute('DELETE FROM reading_shelf_books WHERE entry_id=? AND shelf_id=?',(identifier,source))
+        db.execute('DELETE FROM reading_shelf_order WHERE entry_id=? AND case_id=?',(identifier,source))
+        if target:
+            db.execute('INSERT OR IGNORE INTO reading_shelf_books VALUES (?,?)',(target,identifier))
+    else:
+        db.execute('UPDATE reading_shelf_objects SET case_id=? WHERE id=?',(target,identifier))
+    db.execute('DELETE FROM reading_shelf_positions WHERE case_id=? AND item=?',(source,item))
+
+
 def add_shelf(db,case_id,books):
     marker='shelf:'+uuid.uuid4().hex
     write_layout(db,case_id,[*ordered_layout(db,case_id,books),marker])
@@ -181,6 +205,56 @@ def decorate_shelf(db,case_id,books,body):
     return {'ok':True}
 
 
+def place_item(db,body):
+    from app.reading_shelves import ordered_ids
+    item=body.get('item')
+    source,target=body.get('source'),body.get('target')
+    if (not isinstance(item,str) or not item.startswith(('book:','object:'))
+        or not isinstance(source,dict) or not isinstance(target,dict)):
+        raise ValueError('Posizione non valida.')
+    source_case,target_case=source.get('case_id'),target.get('case_id')
+    if not case_exists(db,source_case) or not case_exists(db,target_case):
+        raise ValueError('Libreria o oggetto non disponibile.')
+    src,dst=source.get('row'),target.get('row')
+    original,tail=read_rows(db,source_case,ordered_ids(db,source_case),source.get('rows'),src)
+    if source_case==target_case:
+        if source.get('rows')!=target.get('rows') or type(dst) is not int or not 0<=dst<len(original):
+            raise ValueError('Posizione non valida.')
+        destination,remaining=original,tail
+    else:
+        destination,remaining=read_rows(db,target_case,ordered_ids(db,target_case),target.get('rows'),dst)
+    if item not in original[src]:
+        raise ValueError('Il ripiano è cambiato. Riprova a spostare.')
+    original[src].remove(item)
+    if source_case!=target_case:
+        transfer_item(db,source_case,target_case,item)
+        for row in destination:
+            if item in row:
+                row.remove(item)
+        remaining=[entry for entry in remaining if entry!=item]
+
+    updates={}
+    for case,index,rows,placement in ((source_case,src,original,source),(target_case,dst,destination,target)):
+        coords=placement.get('positions')
+        if not isinstance(coords,dict) or any(type(value) is not int or not 0<=value<=10000 for value in coords.values()):
+            raise ValueError('Posizione non valida.')
+        existing={entry for entry in rows[index] if entry.startswith(('book:','object:'))}
+        if placement is target:
+            existing.add(item)
+        if existing!=coords.keys():
+            raise ValueError('Il ripiano è cambiato. Riprova a spostare.')
+        if sum(entry.startswith('book:') for entry in coords)>5:
+            raise ValueError('Questo ripiano contiene già cinque libri.')
+        rows[index]=[entry for entry in rows[index] if entry.startswith('decor:')]+sorted(coords,key=coords.get)
+        updates.setdefault(case,{}).update(coords)
+    if source_case!=target_case:
+        write_rows(db,source_case,original,tail)
+    write_rows(db,target_case,destination,remaining)
+    for case,coords in updates.items():
+        db.executemany('INSERT INTO reading_shelf_positions VALUES (?,?,?) ON CONFLICT(case_id,item) DO UPDATE SET x=excluded.x',
+                       ((case,key,x) for key,x in coords.items()))
+
+
 def move(db,body):
     from app.reading_shelves import ordered_ids
     source,target=body.get('case_id'),body.get('target_case')
@@ -195,18 +269,7 @@ def move(db,body):
     if item not in original or (adjacent is not None and (adjacent not in destination or adjacent==item)):
         raise ValueError('Il ripiano è cambiato. Riprova a spostare.')
     if source!=target:
-        kind,identifier=item.split(':',1)
-        if kind=='book':
-            others=db.execute('SELECT count(*) FROM reading_shelf_books WHERE entry_id=? AND shelf_id!=?',
-                              (identifier,source)).fetchone()[0]
-            if not target and others:
-                raise ValueError('Il libro è in più librerie. Usa Scegli librerie per toglierlo da tutte.')
-            db.execute('DELETE FROM reading_shelf_books WHERE entry_id=? AND shelf_id=?',(identifier,source))
-            db.execute('DELETE FROM reading_shelf_order WHERE entry_id=? AND case_id=?',(identifier,source))
-            if target:
-                db.execute('INSERT OR IGNORE INTO reading_shelf_books VALUES (?,?)',(target,identifier))
-        else:
-            db.execute('UPDATE reading_shelf_objects SET case_id=? WHERE id=?',(target,identifier))
+        transfer_item(db,source,target,item)
         original.remove(item)
         write_layout(db,source,original)
     if item in destination:
@@ -214,4 +277,5 @@ def move(db,body):
     offset=destination.index(adjacent)+int(after) if adjacent is not None else len(destination)
     destination.insert(offset,item)
     write_layout(db,target,destination)
+    db.execute('DELETE FROM reading_shelf_positions WHERE case_id=? AND item=?',(target,item))
     return {'ok':True}

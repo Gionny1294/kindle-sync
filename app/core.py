@@ -157,6 +157,9 @@ def init():
         CREATE TABLE IF NOT EXISTS reading_shelf_layout(
           case_id TEXT NOT NULL,item TEXT NOT NULL,position INTEGER NOT NULL,
           PRIMARY KEY(case_id,item));
+        CREATE TABLE IF NOT EXISTS reading_shelf_positions(
+          case_id TEXT NOT NULL,item TEXT NOT NULL,x INTEGER NOT NULL CHECK(x BETWEEN 0 AND 10000),
+          PRIMARY KEY(case_id,item));
         CREATE TABLE IF NOT EXISTS reading_file_status(
           digest TEXT PRIMARY KEY,is_read INTEGER NOT NULL CHECK(is_read IN (0,1)));
         CREATE TABLE IF NOT EXISTS reading_file_metadata(digest TEXT PRIMARY KEY,title TEXT NOT NULL,

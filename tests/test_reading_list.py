@@ -282,6 +282,28 @@ def test_placing_a_file_in_bookcases_preserves_its_queue_membership(client):
     assert state['reading_shelves'][0]['books'] == [book_id]
 
 
+def test_positioned_items_keep_gaps_when_moved_between_bookcases(client):
+    headers = register(client, 'First')
+    shelves = '/api/reading-shelves'
+    first = client.post(shelves, headers=headers, json={'operation':'create','name':'First case'}).json['id']
+    second = client.post(shelves, headers=headers, json={'operation':'create','name':'Second case'}).json['id']
+    for kind in ('lamp','plant'):
+        response = client.post('/api/shelf-objects', headers=headers,
+                               json={'operation':'add','case_id':first,'kind':kind})
+        assert response.status_code == 200
+    order = client.get('/api/state').json['library_layouts'][first]
+    lamp,plant = order
+    body = {'operation':'position-slot','item':plant,
+            'source':{'case_id':first,'rows':[order], 'row':0,'positions':{lamp:4500}},
+            'target':{'case_id':second,'rows':[[]], 'row':0,'positions':{plant:6800}}}
+    response = client.post(shelves, headers=headers, json=body)
+    assert response.status_code == 200, response.json
+    assert response.json['library_layouts'][second] == [plant]
+    assert response.json['library_positions'] == {first:{lamp:4500},second:{plant:6800}}
+    assert client.get('/api/state').json['library_positions'] == response.json['library_positions']
+    assert client.post(shelves, headers=headers, json=body).status_code == 400
+
+
 def test_manual_shelf_reordering_keeps_items_and_sizes_together(client):
     headers = register(client, 'First')
 
